@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>乘法、除法大挑戰(分數)</title>
+    <style>
+        :root { --primary-color: #4a90e2; --success-color: #28a745; --danger-color: #d9534f; }
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #f8f9fa; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        h1 { color: #333; margin-bottom: 20px; }
+        
+        .nav-buttons, .level-buttons { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+        button { padding: 10px 18px; border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        
+        /* 階段按鈕 */
+        .nav-btn { background-color: var(--primary-color); }
+        .nav-btn.active { background-color: var(--success-color); transform: scale(1.05); }
+
+        /* 難度按鈕 */
+        .level-btn { background-color: #6c757d; font-size: 14px; opacity: 0.7; }
+        .level-btn.active { opacity: 1; transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        #lv-easy.active { background-color: #17a2b8; }
+        #lv-mid.active { background-color: #f39c12; }
+        #lv-hard.active { background-color: #e74c3c; }
+
+        .container { background: white; padding: 35px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 100%; max-width: 600px; }
+        
+        .score-board { font-size: 22px; font-weight: bold; color: var(--danger-color); margin-bottom: 10px; }
+        .progress { font-size: 16px; color: #666; margin-bottom: 15px; }
+
+        /* 分數數學式 */
+        .math-expr { display: inline-flex; align-items: center; font-size: 32px; gap: 15px; margin: 30px 0; justify-content: center; }
+        .fraction { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; }
+        .frac-num { border-bottom: 3px solid #333; padding: 0 8px; min-width: 40px; }
+        .frac-den { padding: 0 8px; min-width: 40px; }
+        
+        .input-group { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; }
+        .input-group input { width: 80px; height: 50px; text-align: center; font-size: 26px; border: 2px solid #ccc; border-radius: 8px; }
+        .input-line { width: 90px; height: 3px; background: #333; }
+
+        .submit-btn { width: 100%; padding: 15px; margin-top: 25px; font-size: 22px; background-color: #007bff; color: white; border: none; border-radius: 12px; cursor: pointer; }
+        .submit-btn:hover { background-color: #0056b3; }
+        
+        .feedback { margin-top: 20px; font-size: 22px; font-weight: bold; min-height: 32px; }
+        .reward-box { display: none; background: #fff9db; border: 2px solid #fcc419; padding: 30px; border-radius: 20px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <h1>乘法、除法大挑戰(分數)</h1>
+
+    <div class="nav-buttons">
+        <button onclick="changeStage(1)" class="nav-btn" id="btn1">1. 分數×整數</button>
+        <button onclick="changeStage(2)" class="nav-btn" id="btn2">2. 分數÷整數</button>
+        <button onclick="changeStage(3)" class="nav-btn" id="btn3">3. 分數×分數</button>
+        <button onclick="changeStage(4)" class="nav-btn" id="btn4">4. 分數÷分數</button>
+    </div>
+
+    <div class="container">
+        <div class="level-buttons">
+            <span style="align-self: center; font-weight: bold; color: #555;">設定範圍：</span>
+            <button onclick="changeLevel(15, 'lv-easy')" class="level-btn" id="lv-easy">簡單 (1~15)</button>
+            <button onclick="changeLevel(35, 'lv-mid')" class="level-btn" id="lv-mid">中等 (1~35)</button>
+            <button onclick="changeLevel(50, 'lv-hard')" class="level-btn" id="lv-hard">困難 (1~50)</button>
+        </div>
+        <hr style="border: 0; border-top: 1px solid #eee; margin-bottom: 20px;">
+
+        <div id="game-zone">
+            <div class="score-board">得分：<span id="score">0</span> / 100 分</div>
+            <div class="progress">第 <span id="count">1</span> / 10 題</div>
+            
+            <div class="math-expr" id="q-container"></div>
+
+            <button onclick="checkAnswer()" class="submit-btn">送出答案</button>
+            <div class="feedback" id="feedback"></div>
+        </div>
+
+        <div id="reward-zone" class="reward-box">
+            <h2 id="reward-title">🎉 100 分！太強了！</h2>
+            <p id="reward-content" style="font-size: 22px; line-height: 1.6; color: #856404; white-space: pre-line;"></p>
+            <button onclick="resetGame()" class="submit-btn" style="background-color: #6c757d;">再應戰一回合</button>
+        </div>
+    </div>
+
+<script>
+    let currentStage = 1;
+    let maxRange = 15; // 預設簡單
+    let questionCount = 1;
+    let score = 0;
+    let currentQ = {};
+
+    const rewards = [
+        { q: "謎語", a: "什麼東西裂開後，大家反而更高興？\n答案：爆米花！" },
+        { q: "笑話", a: "有一天，0 遇到了 8，0 說：\n『胖就胖嘛，還繫什麼腰帶啊？』" },
+        { q: "謎語", a: "什麼東西你只能用左手拿，右手拿不到？\n答案：你的右手肘。" },
+        { q: "笑話", a: "學生：『老師，我可不可以問一個問題？』\n老師：『當然可以。』\n學生：『那為什麼你剛才說不能問問題？』" },
+        { q: "謎語", a: "數字 0 到 9 裡面，哪兩個數字最勤勞？\n答案：2 和 1 (因為 24 小時/ 7 天都不休息)。" }
+    ];
+
+    function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+    function getRand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    function getFracHTML(n, d) { return `<div class="fraction"><div class="frac-num">${n}</div><div class="frac-den">${d}</div></div>`; }
+
+    function generateQuestion() {
+        let n1 = getRand(1, maxRange), d1 = getRand(2, maxRange);
+        let n2 = getRand(1, maxRange), d2 = getRand(2, maxRange);
+        let html = "";
+
+        if (currentStage === 1) { // 分數 x 整數
+            let whole = getRand(1, Math.min(maxRange, 15)); 
+            html = `${getFracHTML(n1, d1)} <span>×</span> <span>${whole}</span>`;
+            currentQ = { targetN: n1 * whole, targetD: d1 };
+        } else if (currentStage === 2) { // 分數 / 整數
+            let whole = getRand(1, Math.min(maxRange, 15));
+            html = `${getFracHTML(n1, d1)} <span>÷</span> <span>${whole}</span>`;
+            currentQ = { targetN: n1, targetD: d1 * whole };
+        } else if (currentStage === 3) { // 分數 x 分數
+            html = `${getFracHTML(n1, d1)} <span>×</span> ${getFracHTML(n2, d2)}`;
+            currentQ = { targetN: n1 * n2, targetD: d1 * d2 };
+        } else if (currentStage === 4) { // 分數 / 分數
+            html = `${getFracHTML(n1, d1)} <span>÷</span> ${getFracHTML(n2, d2)}`;
+            currentQ = { targetN: n1 * d2, targetD: d1 * n2 };
+        }
+
+        html += ` <span>＝</span> 
+                <div class="input-group">
+                    <input type="number" id="ans-num">
+                    <div class="input-line"></div>
+                    <input type="number" id="ans-den">
+                </div>`;
+
+        document.getElementById('q-container').innerHTML = html;
+        document.getElementById('feedback').innerText = "";
+        let common = gcd(currentQ.targetN, currentQ.targetD);
+        currentQ.finalN = currentQ.targetN / common;
+        currentQ.finalD = currentQ.targetD / common;
+    }
+
+    function checkAnswer() {
+        let uN = parseInt(document.getElementById('ans-num').value);
+        let uD = parseInt(document.getElementById('ans-den').value);
+
+        if (isNaN(uN) || isNaN(uD)) {
+            document.getElementById('feedback').style.color = "orange";
+            document.getElementById('feedback').innerText = "填寫分子和分母喔！"; return;
+        }
+
+        if (uN * currentQ.finalD === uD * currentQ.finalN) {
+            score += 10;
+            document.getElementById('score').innerText = score;
+            document.getElementById('feedback').style.color = "green";
+            document.getElementById('feedback').innerText = "正確！得分！🎉";
+            
+            setTimeout(() => {
+                if (questionCount < 10) {
+                    questionCount++;
+                    document.getElementById('count').innerText = questionCount;
+                    generateQuestion();
+                } else {
+                    if (score >= 100) showReward();
+                    else { alert("完成 10 題了，得分：" + score); resetGame(); }
+                }
+            }, 1000);
+        } else {
+            document.getElementById('feedback').style.color = "red";
+            document.getElementById('feedback').innerText = "答錯了，加油！";
+            setTimeout(() => {
+                if (questionCount < 10) {
+                    questionCount++;
+                    document.getElementById('count').innerText = questionCount;
+                    generateQuestion();
+                } else { alert("回合結束，得分：" + score); resetGame(); }
+            }, 1500);
+        }
+    }
+
+    function changeLevel(range, id) {
+        maxRange = range;
+        document.querySelectorAll('.level-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        resetGame();
+    }
+
+    function showReward() {
+        document.getElementById('game-zone').style.display = "none";
+        document.getElementById('reward-zone').style.display = "block";
+        let pick = rewards[Math.floor(Math.random() * rewards.length)];
+        document.getElementById('reward-title').innerText = `🎊 ${maxRange === 50 ? '傳說級 100 分！' : '100 分！'}這是一個${pick.q}：`;
+        document.getElementById('reward-content').innerText = pick.a;
+    }
+
+    function changeStage(s) {
+        currentStage = s;
+        for(let i=1; i<=4; i++) document.getElementById('btn'+i).classList.toggle('active', i === s);
+        resetGame();
+    }
+
+    function resetGame() {
+        questionCount = 1; score = 0;
+        document.getElementById('count').innerText = questionCount;
+        document.getElementById('score').innerText = score;
+        document.getElementById('game-zone').style.display = "block";
+        document.getElementById('reward-zone').style.display = "none";
+        generateQuestion();
+    }
+
+    // 初始化：預設簡單模式
+    changeLevel(15, 'lv-easy');
+    changeStage(1);
+</script>
+</body>
+</html>
